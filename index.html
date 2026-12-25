@@ -1204,8 +1204,13 @@
                 projectImageOwners.set(match[1], projectId);
             }
         });
-        const menuPreviewImages = [...projectImageOwners.entries()]
-            .sort(([firstSource], [secondSource]) => firstSource < secondSource ? -1 : firstSource > secondSource ? 1 : 0)
+        const sortedProjectImages = [...projectImageOwners.entries()]
+            .sort(([firstSource], [secondSource]) => firstSource < secondSource ? -1 : firstSource > secondSource ? 1 : 0);
+        const optimizedProjectImageSources = new Map(sortedProjectImages.map(([source], index) => [
+            source,
+            `assets/project-images/${String(index + 1).padStart(3, '0')}.jpg`
+        ]));
+        const menuPreviewImages = sortedProjectImages
             .map(([source, projectId], index) => ({
                 src: `assets/menu-random/${String(index + 1).padStart(3, '0')}.jpg`,
                 projectId
@@ -1249,7 +1254,8 @@
 
             const preload = new Image();
             preload.fetchPriority = 'high';
-            preload.src = image.getAttribute('src');
+            const source = image.getAttribute('src');
+            preload.src = optimizedProjectImageSources.get(source) || source;
             imagePreloads.set(id, preload);
         }
 
@@ -1289,7 +1295,14 @@
         }
 
         function show(id, li){
-            left.innerHTML = items[id] || '';
+            const projectTemplate = document.createElement('template');
+            projectTemplate.innerHTML = items[id] || '';
+            projectTemplate.content.querySelectorAll('.specimen-embed img[src]').forEach(image => {
+                const source = image.getAttribute('src');
+                const optimizedSource = optimizedProjectImageSources.get(source);
+                if (optimizedSource) image.setAttribute('src', optimizedSource);
+            });
+            left.replaceChildren(projectTemplate.content);
             menuPreviewFrame.hidden = true;
             const firstImage = left.querySelector('.specimen-embed img');
             if (firstImage) {
